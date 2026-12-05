@@ -1,5 +1,9 @@
 import { useState } from 'preact/hooks';
-import { audibleBookmarklet } from '../lookup/audible.js';
+import {
+  audibleBookmarklet,
+  audibleRelay,
+  setAudibleRelay,
+} from '../lookup/audible.js';
 import { Group } from './ios.js';
 
 /** Audibleから取り込むブックマークレットの案内。 */
@@ -9,8 +13,42 @@ export function AudibleSettings() {
   );
   const [message, setMessage] = useState<{ text: string; error: boolean }>();
 
+  const [relay, setRelay] = useState(audibleRelay);
+
   return (
     <section aria-label="Audibleから取り込む">
+      <Group
+        header="Audible検索"
+        footer="Tailscale ServeのHTTPS URLを設定すると、登録画面からAudibleを検索できます。空欄で保存すると無効になります。"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            try {
+              setAudibleRelay(relay);
+              setRelay(audibleRelay());
+              setMessage({ text: '設定を保存しました', error: false });
+            } catch {
+              setMessage({
+                text: 'Tailscale ServeのHTTPS URLを入力してください',
+                error: true,
+              });
+            }
+          }}
+        >
+          <label class="cell">
+            中継URL
+            <input
+              type="url"
+              value={relay}
+              onInput={(e) => setRelay(e.currentTarget.value)}
+            />
+          </label>
+          <button type="submit" class="cell cell-button">
+            中継URLを保存
+          </button>
+        </form>
+      </Group>
       <Group
         header="Audibleから取り込む"
         footer={

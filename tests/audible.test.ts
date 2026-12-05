@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import {
   audibleBookmarklet,
   parseAudiblePayload,
+  searchAudible,
 } from '../src/lookup/audible.js';
 import { href, parseRoute } from '../src/ui/route.js';
 
@@ -172,4 +173,30 @@ await test('ブックマークレット: 作品ページ以外とAPIの失敗で
     () => Promise.resolve(Response.json({ product: {} })),
   );
   assert.match(empty.alerts[0] ?? '', /見つかりません/);
+});
+
+await test('Audible検索: 検索語を渡し、不正な作品と重複を除く', async () => {
+  const results = await searchAudible(
+    'https://pi.example.ts.net:10443',
+    '夏目 漱石',
+    'author',
+    (input, options) => {
+      assert.ok(input instanceof URL);
+      const url = input;
+      assert.equal(url.pathname, '/audible/search');
+      assert.equal(url.searchParams.get('q'), '夏目 漱石');
+      assert.equal(url.searchParams.get('field'), 'author');
+      assert.equal(options?.credentials, 'omit');
+      return Promise.resolve(
+        Response.json([payload, payload, { ...payload, asin: 'x' }]),
+      );
+    },
+  );
+  assert.deepEqual(results, [parseAudiblePayload(JSON.stringify(payload))]);
+  await assert.rejects(
+    searchAudible('https://pi.example.ts.net', 'test', 'title', () =>
+      Promise.resolve(new Response(null, { status: 502 })),
+    ),
+    /失敗/,
+  );
 });

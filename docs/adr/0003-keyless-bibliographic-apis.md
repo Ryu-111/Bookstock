@@ -87,3 +87,16 @@
 - 利用者はAndroidのChrome。Chromeはブックマーク一覧から `javascript:` を開いても実行しないので、アドレスバーにブックマーク名を入力して候補から選ぶよう案内する。
 - 中継サーバーは置かない（ADR-0001）。Audibleへ送るのはASINだけで、読書記録は送らない。
 - 非公式APIなので、仕様が変わると使えなくなる。その場合も手入力で登録できる。
+
+### 追記（Audible検索）
+
+利用者の依頼により、登録画面でAudibleを検索する場合に限り、利用者のRaspberry Piで非公式カタログAPIを中継する。設定画面でTailscale ServeのHTTPS URLを保存した場合、「Audibleで検索」から検索語と検索対象を送る。読書記録は端末に保存する。既存の書誌検索とブックマークレットも利用できる。
+
+中継の `scripts/audible-relay.py` はPython標準ライブラリで動作する。ループバックで待ち受け、`--origin` で指定したBookstockのHTTPSオリジンをCORSで許可する。Tailscale Serveから中継ポートを参照し、利用する端末を同じtailnetに接続する。
+
+```sh
+python3 scripts/audible-relay.py --origin https://ryu-111.github.io --port 18782
+tailscale serve --bg --https=10443 http://127.0.0.1:18782
+```
+
+設定画面には、Serveが表示したURLのオリジン部分（例 `https://pi.example.ts.net:10443`）を入力する。

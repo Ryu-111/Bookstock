@@ -3,7 +3,11 @@ import type { BookCandidate } from '../domain/book.js';
 import { toIsbn13 } from '../domain/isbn.js';
 import { emptyManualFields } from '../domain/manual.js';
 import type { ManualFields } from '../domain/manual.js';
-import { parseAudiblePayload } from '../lookup/audible.js';
+import {
+  audibleRelay,
+  parseAudiblePayload,
+  searchAudible,
+} from '../lookup/audible.js';
 import { lookupIsbn, searchBooks } from '../lookup/index.js';
 import type { Attempt, LookupDeps, SearchField } from '../lookup/index.js';
 import type { RakutenConfig } from '../lookup/rakuten.js';
@@ -23,7 +27,12 @@ type State =
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
-  | { kind: 'done'; books: BookCandidate[]; attempts: Attempt[] };
+  | {
+      kind: 'done';
+      books: BookCandidate[];
+      attempts: Attempt[];
+      audio?: Map<BookCandidate, number | undefined>;
+    };
 
 function bookMeta(book: BookCandidate): string {
   return [
@@ -142,9 +151,37 @@ export function Search({
   const [selected, setSelected] = useState<BookCandidate>();
   const [imported, setImported] = useState(audible);
 
+  const relay = audibleRelay();
+
+  async function searchAudio() {
+    const term = query.trim();
+    if (!relay || !term || state.kind === 'loading') return;
+    setManual(undefined);
+    setImported(undefined);
+    setSelected(undefined);
+    setState({ kind: 'loading' });
+    try {
+      const results = await searchAudible(relay, term, field);
+      setState({
+        kind: 'done',
+        books: results.map(({ book }) => book),
+        attempts: [],
+        audio: new Map(
+          results.map(({ book, totalMinutes }) => [book, totalMinutes]),
+        ),
+      });
+    } catch {
+      setState({
+        kind: 'error',
+        message:
+          'Audibleを検索できませんでした。Tailscaleの接続と中継URLを確認してください。',
+      });
+    }
+  }
+
   /** ISBNとして正しければISBNで、そうでなければ選んだ対象（タイトル・著者）で検索する。 */
   async function search(input = query) {
-    if (!input.trim()) return;
+    if (!input.trim() || state.kind === 'loading') return;
     setManual(undefined);
     setSelected(undefined);
     const pasted = pastedAudible(input);
@@ -218,11 +255,21 @@ export function Search({
         />
       </form>
       <div class="action-row">
+        {relay && (
+          <button
+            type="button"
+            class="button-tinted"
+            disabled={!query.trim() || scanning || state.kind === 'loading'}
+            onClick={() => void searchAudio()}
+          >
+            Audibleで検索
+          </button>
+        )}
         <button
           type="button"
           class="button-tinted"
           onClick={() => setScanning(true)}
-          disabled={scanning}
+          disabled={scanning || state.kind === 'loading'}
         >
           <Icon name="barcode" />
           スキャン
@@ -273,7 +320,9 @@ export function Search({
           ) : (
             <ul class="result-list">
               {state.books.map((b) => (
-                <li key={b.isbn13 ?? `${b.title}|${b.authors.join()}`}>
+                <li
+                  key={b.asin ?? b.isbn13 ?? `${b.title}|${b.authors.join()}`}
+                >
                   <button
                     type="button"
                     class="result"
@@ -284,17 +333,39 @@ export function Search({
                     <span class="result-text">
                       <strong>{b.title}</strong>
                       <span>{b.authors.join('、') || '著者不明'}</span>
-                      <small>{bookMeta(b)}</small>
+                      <small>
+                        {state.audio
+                          ? [
+                              'Audible',
+                              state.audio.get(b) && `${state.audio.get(b)}分`,
+                              bookMeta(b),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')
+                          : bookMeta(b)}
+                      </small>
                     </span>
                   </button>
                   {selected === b && (
-                    <SaveForm getBook={() => b} onSave={save} />
+                    <SaveForm
+                      getBook={() => b}
+                      onSave={save}
+                      initialFields={
+                        state.audio
+                          ? {
+                              format: 'audiobook',
+                              platform: 'Audible',
+                              totalMinutes: String(state.audio.get(b) ?? ''),
+                            }
+                          : {}
+                      }
+                    />
                   )}
                 </li>
               ))}
             </ul>
           )}
-          <Attempts attempts={state.attempts} />
+          {state.attempts.length > 0 && <Attempts attempts={state.attempts} />}
         </>
       )}
       {manual && (
