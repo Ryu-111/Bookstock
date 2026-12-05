@@ -137,11 +137,12 @@ function audioMinutes(
   book: Book | undefined,
   loggedMinutes: number,
 ): { minutes: number; source: MinutesSource } {
+  const rate = record.playbackRate ?? 1;
   if (record.totalMinutes)
-    return { minutes: record.totalMinutes, source: 'length' };
+    return { minutes: record.totalMinutes / rate, source: 'length' };
   if (loggedMinutes > 0) return { minutes: loggedMinutes, source: 'logs' };
   const estimated = estimateMinutes(book?.pageCount);
-  if (estimated) return { minutes: estimated, source: 'estimate' };
+  if (estimated) return { minutes: estimated / rate, source: 'estimate' };
   return { minutes: 0, source: 'none' };
 }
 

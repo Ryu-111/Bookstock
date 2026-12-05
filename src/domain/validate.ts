@@ -1,3 +1,4 @@
+import { validPlaybackRate } from './audio.js';
 import { BOOK_SOURCES, FORMATS, SCHEMA_VERSION, STATUSES } from './book.js';
 import type { Book, ExportFile, ReadingLog, ReadingRecord } from './book.js';
 import { isObject, positiveInt } from './guard.js';
@@ -116,6 +117,9 @@ export function validateRecord(
   const rating = c.optInt('rating');
   if (rating !== undefined && rating > 5)
     c.errors.push(`${path}.rating: 1〜5が必要です`);
+  const rate = value.playbackRate;
+  if (rate !== undefined && !validPlaybackRate(rate))
+    c.errors.push(`${path}.playbackRate: 0.1〜10が必要です`);
   const record = compact({
     id: c.string('id'),
     bookId: c.string('bookId'),
@@ -127,6 +131,7 @@ export function validateRecord(
     rating,
     memo: c.optString('memo'),
     totalMinutes: c.optInt('totalMinutes'),
+    playbackRate: validPlaybackRate(rate) ? rate : undefined,
     tags: c.strings('tags'),
     createdAt: c.isoTime('createdAt'),
     updatedAt: c.isoTime('updatedAt'),

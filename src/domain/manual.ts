@@ -1,3 +1,4 @@
+import { validPlaybackRate } from './audio.js';
 import { FORMATS, STATUSES } from './book.js';
 import type {
   Book,
@@ -72,6 +73,18 @@ export interface RecordFields {
   /** 読書中は開始日、読了は読了日。YYYY-MM-DD */
   date: string;
   totalMinutes: string;
+  playbackRate?: string;
+}
+
+function applyPlaybackRate(
+  record: NewRecord,
+  input: string | undefined,
+  errors: string[],
+): void {
+  if (record.format !== 'audiobook' || !input?.trim()) return;
+  const rate = Number(input);
+  if (validPlaybackRate(rate)) record.playbackRate = rate;
+  else errors.push('再生速度は0.1〜10倍で入力してください');
 }
 
 /** 保存フォームの内容を記録の入力にする。 */
@@ -99,6 +112,7 @@ export function parseRecordFields(fields: RecordFields): Validation<NewRecord> {
     if (minutes) record.totalMinutes = minutes;
     else errors.push('長さは分の整数で入力してください');
   }
+  applyPlaybackRate(record, fields.playbackRate, errors);
   return errors.length > 0
     ? { ok: false, errors }
     : { ok: true, value: record };
@@ -148,6 +162,7 @@ export interface RecordEditFields {
   rating: string;
   memo: string;
   totalMinutes: string;
+  playbackRate?: string;
   /** 「、」「,」区切り */
   tags: string;
 }
@@ -162,6 +177,9 @@ export function recordToFields(record: ReadingRecord): RecordEditFields {
     rating: record.rating ? String(record.rating) : '',
     memo: record.memo ?? '',
     totalMinutes: record.totalMinutes ? String(record.totalMinutes) : '',
+    ...(record.playbackRate === undefined
+      ? {}
+      : { playbackRate: String(record.playbackRate) }),
     tags: record.tags.join('、'),
   };
 }
@@ -223,6 +241,7 @@ export function parseRecordEdit(
     if (minutes) next.totalMinutes = minutes;
     else errors.push('長さは分の整数で入力してください');
   }
+  applyPlaybackRate(next, fields.playbackRate, errors);
   return errors.length > 0 ? { ok: false, errors } : { ok: true, value: next };
 }
 
@@ -263,11 +282,17 @@ export function changeFormat(
   /** オーディオにするとき、長さが空なら入れる値（ページ数からの推定など） */
   fillMinutes?: number,
 ): ReadingRecord {
-  const { platform: currentPlatform, totalMinutes, ...rest } = record;
+  const {
+    platform: currentPlatform,
+    totalMinutes,
+    playbackRate,
+    ...rest
+  } = record;
   const next: ReadingRecord = { ...rest, format };
   const service = text(platform) ?? currentPlatform;
   if (format !== 'paper' && service) next.platform = service;
   if (format === 'audiobook') {
+    if (playbackRate !== undefined) next.playbackRate = playbackRate;
     const minutes = totalMinutes ?? fillMinutes;
     if (minutes !== undefined) next.totalMinutes = minutes;
   }

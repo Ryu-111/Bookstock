@@ -187,3 +187,30 @@ await test('聴いた時間: 長さ → 進捗の分 → ページ数からの�
   assert.equal(s.minutesMissing, 1);
   assert.deepEqual(s.minutesMissingIds, ['x4']);
 });
+
+await test('再生速度は作品の長さと推定に反映し、記録済みの聴取分はそのまま使う', () => {
+  const audio = data.records.filter((r) => r.format === 'audiobook');
+  const records = [
+    ...audio.map((r) => ({ ...r, playbackRate: 2 })),
+    rec('c', {
+      format: 'audiobook',
+      finishedAt: '2026-02-01',
+      playbackRate: 2,
+    }),
+  ];
+  const logs = [
+    {
+      id: 'playback-log',
+      recordId: records[2]!.id,
+      date: '2026-02-01',
+      minutes: 45,
+    },
+  ];
+  const stats = computeStats(
+    { ...data, records, logs },
+    { kind: 'year', year: 2026 },
+    '2026-10-31',
+  );
+  assert.equal(stats.finished.minutes, 300 + 255 + 45);
+  assert.equal(stats.estimatedMinutes, 255);
+});

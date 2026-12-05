@@ -110,12 +110,23 @@ export function SaveForm({
           </Cell>
         )}
         {fields.format === 'audiobook' && (
-          <Cell label="長さ（分）">
+          <Cell label="等速での長さ（分）">
             <input
               inputMode="numeric"
               placeholder="任意"
               value={fields.totalMinutes}
               onInput={set('totalMinutes')}
+            />
+          </Cell>
+        )}
+        {fields.format === 'audiobook' && (
+          <Cell label="再生速度（倍）">
+            <input
+              aria-label="再生速度（倍）"
+              inputMode="decimal"
+              placeholder="1"
+              value={fields.playbackRate ?? ''}
+              onInput={set('playbackRate')}
             />
           </Cell>
         )}

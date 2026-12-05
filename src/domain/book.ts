@@ -67,6 +67,8 @@ export interface ReadingRecord {
   memo?: string;
   /** オーディオブックの長さ（分） */
   totalMinutes?: number;
+  /** 省略時は等速。 */
+  playbackRate?: number;
   tags: string[];
   /** ISO 8601 */
   createdAt: string;
@@ -78,7 +80,7 @@ export type NewRecord = Pick<ReadingRecord, 'format' | 'status'> &
   Partial<
     Pick<
       ReadingRecord,
-      'platform' | 'startedAt' | 'finishedAt' | 'totalMinutes'
+      'platform' | 'startedAt' | 'finishedAt' | 'totalMinutes' | 'playbackRate'
     >
   >;
 

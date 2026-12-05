@@ -209,12 +209,23 @@ function RecordForm({
           </Cell>
         )}
         {format === 'audiobook' && (
-          <Cell label="長さ（分）">
+          <Cell label="等速での長さ（分）">
             <input
               inputMode="numeric"
               placeholder={estimate ? `推定 ${estimate}` : '任意'}
               value={fields.totalMinutes}
               onInput={input('totalMinutes')}
+            />
+          </Cell>
+        )}
+        {format === 'audiobook' && (
+          <Cell label="再生速度（倍）">
+            <input
+              aria-label="再生速度（倍）"
+              inputMode="decimal"
+              placeholder="1"
+              value={fields.playbackRate ?? ''}
+              onInput={input('playbackRate')}
             />
           </Cell>
         )}

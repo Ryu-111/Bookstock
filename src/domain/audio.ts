@@ -9,6 +9,10 @@
  */
 export const MINUTES_PER_PAGE = 1.7;
 
+export function validPlaybackRate(value: unknown): value is number {
+  return typeof value === 'number' && value >= 0.1 && value <= 10;
+}
+
 /** ページ数から推定した長さ（分）。ページ数がなければundefined。 */
 export function estimateMinutes(
   pageCount: number | undefined,
