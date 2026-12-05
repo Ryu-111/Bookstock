@@ -2,13 +2,16 @@
 
 import argparse
 import json
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import urlopen
 
 
-class Relay(BaseHTTPRequestHandler):
+class Relay(SimpleHTTPRequestHandler):
+    def __init__(self, request, client_address, server):
+        super().__init__(request, client_address, server, directory=server.site)
+
     def log_message(self, *_args):
         # Search terms are in the URL.
         pass
@@ -26,13 +29,26 @@ class Relay(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_HEAD(self):
+        if self.serve_static():
+            super().do_HEAD()
+        else:
+            self.send_error(404)
+
+    def serve_static(self):
+        return self.server.site and urlsplit(self.path).path.startswith("/Bookstock/")
+
     def do_GET(self):
+        url = urlsplit(self.path)
+        if self.serve_static():
+            super().do_GET()
+            return
+
         origin = self.headers.get("Origin")
-        if origin and origin != self.server.origin:
+        if origin and origin not in (self.server.origin, self.server.site_origin):
             self.reply(403, {"error": "origin"})
             return
 
-        url = urlsplit(self.path)
         if url.path != "/audible/search":
             self.reply(404, {"error": "path"})
             return
@@ -80,8 +96,12 @@ def payload(product):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--origin", required=True)
+    parser.add_argument("--site-origin")
+    parser.add_argument("--site", help="Parent directory containing the Bookstock build")
     parser.add_argument("--port", type=int, default=8787)
     args = parser.parse_args()
     with ThreadingHTTPServer(("127.0.0.1", args.port), Relay) as server:
         server.origin = args.origin
+        server.site = args.site
+        server.site_origin = args.site_origin
         server.serve_forever()

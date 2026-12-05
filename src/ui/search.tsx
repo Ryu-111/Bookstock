@@ -26,7 +26,7 @@ export type { SaveHandler } from './save-form.js';
 type State =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; message: string; audible?: true }
   | {
       kind: 'done';
       books: BookCandidate[];
@@ -174,7 +174,8 @@ export function Search({
       setState({
         kind: 'error',
         message:
-          'Audibleを検索できませんでした。Tailscaleの接続と中継URLを確認してください。',
+          'Audibleを検索できませんでした。端末のTailscale接続と、ブラウザのローカルネットワーク許可を確認してください。',
+        audible: true,
       });
     }
   }
@@ -303,7 +304,19 @@ export function Search({
           検索中…
         </p>
       )}
-      {state.kind === 'error' && <p role="alert">{state.message}</p>}
+      {state.kind === 'error' && (
+        <div role="alert">
+          <p>{state.message}</p>
+          {state.audible && relay !== location.origin && (
+            <p>
+              <a href={new URL('/Bookstock/#/add', relay).href}>
+                Pi版のBookstockで検索する
+              </a>
+              {'（本棚はこのページと別に保存されます）'}
+            </p>
+          )}
+        </div>
+      )}
       {state.kind === 'done' && !manual && (
         <>
           {state.books.length === 0 ? (

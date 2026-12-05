@@ -107,7 +107,9 @@ export function audibleBookmarklet(appUrl: string): string {
 const RELAY_KEY = 'bookstock.audibleRelay';
 
 export function audibleRelay(): string {
-  return localStorage.getItem(RELAY_KEY) ?? '';
+  return location.hostname.endsWith('.ts.net')
+    ? location.origin
+    : (localStorage.getItem(RELAY_KEY) ?? '');
 }
 
 export function setAudibleRelay(input: string): void {

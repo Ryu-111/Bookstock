@@ -100,3 +100,9 @@ tailscale serve --bg --https=10443 http://127.0.0.1:18782
 ```
 
 設定画面には、Serveが表示したURLのオリジン部分（例 `https://pi.example.ts.net:10443`）を入力する。
+
+### 追記（検索元の追加とPi上のBookstock）
+
+タイトル・著者検索にAPIキー不要のOpen Libraryを追加する。既存の書誌検索と並行して呼び、検索時に入力した語だけを送る。Open Libraryの検索結果は作品単位なので、版のISBNや出版日は補わない。
+
+GitHub PagesからPiへの通信をブラウザが許可しない場合は、`--site` で `Bookstock/` ビルドを含む配信用ディレクトリを指定し、`--site-origin` でTailscale ServeのHTTPSオリジンを指定すると、Piの同じオリジンから画面と検索APIを利用できる。Pi版のブラウザ保存領域はGitHub Pages版と別になる。

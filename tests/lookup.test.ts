@@ -184,6 +184,7 @@ await test('searchBooks（タイトル）: 片方が失敗しても結果を返�
   assert.deepEqual(partial.attempts, [
     { source: 'ndl', outcome: 'network' },
     { source: 'google', outcome: 'found' },
+    { source: 'openlibrary', outcome: 'http' },
   ]);
 
   const empty = stub({});
@@ -375,4 +376,27 @@ await test('rankByTitle: 題名が近い順に並べ、同じ順位では元の�
     )[0]?.title,
     '人間とコンビニの話',
   );
+});
+
+await test('Open Libraryの書誌は楽天なしで検索でき、不正な候補を除く', async () => {
+  const { fetch } = stub({
+    'openlibrary.org': {
+      status: 200,
+      body: JSON.stringify({
+        docs: [
+          { title: 'Dune', author_name: ['Frank Herbert', null], cover_i: 123 },
+          { cover_i: -1 },
+        ],
+      }),
+    },
+  });
+  const result = await searchBooks('Dune', 'title', deps(fetch));
+  assert.deepEqual(result.books, [
+    {
+      title: 'Dune',
+      authors: ['Frank Herbert'],
+      source: 'openlibrary',
+      coverUrl: 'https://covers.openlibrary.org/b/id/123-M.jpg',
+    },
+  ]);
 });

@@ -5,6 +5,7 @@ import { fetchText } from './http.js';
 import type { FetchFailure, FetchLike, SearchField } from './http.js';
 import { ndlIsbnUrl, ndlSearchUrl, parseNdl } from './ndl.js';
 import type { XmlParser } from './ndl.js';
+import { openLibrarySearchUrl, parseOpenLibrary } from './open-library.js';
 import { openbdUrl, parseOpenbd } from './openbd.js';
 import {
   isRakutenAuthError,
@@ -180,6 +181,12 @@ export async function searchBooks(
       deps,
     ),
     query('google', googleSearchUrl(field, q), parseGoogle, deps),
+    query(
+      'openlibrary',
+      openLibrarySearchUrl(field, q),
+      parseOpenLibrary,
+      deps,
+    ),
   ]);
   const byKey = new Map<string, BookCandidate>();
   for (const book of results.flatMap((r) => r.books)) {
